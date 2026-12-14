@@ -1,0 +1,191 @@
+\relax 
+\citation{mahony2012multirotor,kumar2012opportunities}
+\citation{pounds2010modelling}
+\citation{tofigh2017dynamic}
+\citation{freddi2022diagnostic}
+\citation{hovakimyan2010}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {I-A}}Literature Review and Research Gaps}{1}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {I-A}1}Adaptive Control Approaches}{1}{}\protected@file@percent }
+\citation{johnson2023multiple}
+\citation{zhou2024l1}
+\citation{liu2022composite}
+\citation{li2024adaptive}
+\citation{kim2023nftsm}
+\citation{shen2024vgeso}
+\citation{chen2023rbfnn}
+\citation{utkin2009,edwards1998}
+\citation{kim2023nftsm}
+\citation{tang2024virtual}
+\citation{nojoumian2023stabilization}
+\citation{sajjadi2025fault}
+\citation{nojoumian2021asynchronous}
+\citation{tofigh2017dynamic}
+\citation{chen2023lstm,xu2024robust}
+\citation{sajjadi2025fault}
+\citation{huang2024uav,zhang2024structural}
+\citation{tang2024virtual,wang2025optimal}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {I-A}2}Sliding Mode Control Methods}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {I-A}3}Hybrid and Bumpless Control Strategies}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {I-A}4}Identified Research Gaps}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {I-B}}Contributions}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}System Dynamics and Fault Modeling}{3}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Schematic representation of the quadcopter dynamic model in X-configuration, illustrating the body-fixed coordinate frame ($x$, $y$, $z$), Euler angles ($\phi $, $\theta $, $\psi $), individual rotor thrusts ($T_1$--$T_4$), angular velocities ($\Omega _1$--$\Omega _4$), and gravitational force ($mg$). The diagram highlights the coupling between thrust generation and rigid-body motion.}}{3}{}\protected@file@percent }
+\newlabel{fig:quadcopter_dynamics}{{1}{3}{}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Coordinate Systems and Dynamic Formulation}{3}{}\protected@file@percent }
+\newlabel{eq:position}{{5}{3}{}{equation.5}{}}
+\newlabel{eq:orientation}{{6}{3}{}{equation.6}{}}
+\newlabel{eq:kinematics}{{7}{3}{}{equation.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Complete State-Space Equations (Healthy System)}{3}{}\protected@file@percent }
+\newlabel{eq:x_dynamics}{{8}{3}{}{equation.8}{}}
+\newlabel{eq:y_dynamics}{{9}{3}{}{equation.9}{}}
+\newlabel{eq:z_dynamics}{{10}{3}{}{equation.10}{}}
+\newlabel{eq:p_dynamics}{{11}{3}{}{equation.11}{}}
+\newlabel{eq:q_dynamics}{{12}{3}{}{equation.12}{}}
+\newlabel{eq:r_dynamics}{{13}{3}{}{equation.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Motor Thrust and Control Inputs}{3}{}\protected@file@percent }
+\newlabel{eq:thrust}{{14}{3}{}{equation.14}{}}
+\newlabel{eq:drag_torque}{{15}{3}{}{equation.15}{}}
+\newlabel{eq:u1}{{16}{3}{}{equation.16}{}}
+\newlabel{eq:u2}{{17}{3}{}{equation.17}{}}
+\newlabel{eq:u3}{{18}{3}{}{equation.18}{}}
+\newlabel{eq:u4}{{19}{3}{}{equation.19}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-D}}Structural Fault Characterization}{3}{}\protected@file@percent }
+\newlabel{eq:fault_thrust}{{20}{3}{}{equation.20}{}}
+\citation{Thau1973}
+\citation{utkin2009}
+\citation{Welch2006}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-E}}Faulty System Dynamics}{4}{}\protected@file@percent }
+\newlabel{eq:x_faulty}{{21}{4}{}{equation.21}{}}
+\newlabel{eq:y_faulty}{{22}{4}{}{equation.22}{}}
+\newlabel{eq:z_faulty}{{23}{4}{}{equation.23}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}Fault Detection Framework}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Thau Observer Design}{4}{}\protected@file@percent }
+\newlabel{eq:system_form}{{24}{4}{}{equation.24}{}}
+\newlabel{eq:observer}{{25}{4}{}{equation.25}{}}
+\newlabel{eq:lyap_observer}{{26}{4}{}{equation.26}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Energy-Based Residual Generation}{4}{}\protected@file@percent }
+\newlabel{eq:residual}{{27}{4}{}{equation.27}{}}
+\newlabel{eq:rms_energy}{{28}{4}{}{equation.28}{}}
+\newlabel{eq:detection_logic}{{29}{4}{}{equation.29}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Baseline Sliding Mode Controller}{4}{}\protected@file@percent }
+\newlabel{sec:smc_baseline}{{IV}{4}{}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Sliding Surface Design}{4}{}\protected@file@percent }
+\newlabel{eq:sliding_surface}{{30}{4}{}{equation.30}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Control Law}{4}{}\protected@file@percent }
+\newlabel{eq:smc_control}{{31}{4}{}{equation.31}{}}
+\newlabel{eq:altitude_eq}{{32}{4}{}{equation.32}{}}
+\newlabel{eq:switching_gain}{{33}{4}{}{equation.33}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}Adaptive L$_1$ Controller}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}System Reformulation for Adaptive L$_1$ Control}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-A}1}Altitude Channel Reformulation}{5}{}\protected@file@percent }
+\newlabel{eq:alt_original}{{34}{5}{}{equation.34}{}}
+\newlabel{eq:U11_control}{{35}{5}{}{equation.35}{}}
+\newlabel{eq:alt_intermediate}{{36}{5}{}{equation.36}{}}
+\newlabel{eq:alt_state_form}{{37}{5}{}{equation.37}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-A}2}Attitude Channels Reformulation}{5}{}\protected@file@percent }
+\newlabel{eq:U21_control}{{39}{5}{}{equation.39}{}}
+\newlabel{eq:phi_state_form}{{40}{5}{}{equation.40}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-A}3}Unified Standard Form}{5}{}\protected@file@percent }
+\newlabel{eq:standard_form}{{41}{5}{}{equation.41}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}L$_1$ Adaptive Control Architecture}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-B}1}State Predictor}{5}{}\protected@file@percent }
+\newlabel{eq:predictor_full}{{42}{5}{}{equation.42}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-B}2}Adaptive Parameter Laws}{5}{}\protected@file@percent }
+\newlabel{eq:adapt_theta_full}{{43}{5}{}{equation.43}{}}
+\newlabel{eq:adapt_sigma_full}{{44}{5}{}{equation.44}{}}
+\newlabel{eq:adapt_omega_full}{{45}{5}{}{equation.45}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-B}3}Adaptive Control Law}{5}{}\protected@file@percent }
+\newlabel{eq:uncertainty_estimate}{{46}{5}{}{equation.46}{}}
+\newlabel{eq:control_law_full}{{47}{5}{}{equation.47}{}}
+\newlabel{eq:filter_design}{{48}{5}{}{equation.48}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Stability Conditions and Filter Design}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-C}1}Small-Gain Theorem Condition}{5}{}\protected@file@percent }
+\newlabel{eq:stability_condition_refined}{{49}{5}{}{equation.49}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-C}2}Transfer Function Analysis}{5}{}\protected@file@percent }
+\newlabel{eq:Hz_tf}{{50}{5}{}{equation.50}{}}
+\newlabel{eq:l1_norm_z}{{51}{5}{}{equation.51}{}}
+\newlabel{eq:l1_norm_phi}{{52}{5}{}{equation.52}{}}
+\newlabel{eq:l1_norm_psi}{{53}{5}{}{equation.53}{}}
+\newlabel{eq:lipschitz_bounds}{{54}{5}{}{equation.54}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces RMS residual for Motor 2 thrust misalignment showing threshold crossing at $t=20.34$~s.}}{6}{}\protected@file@percent }
+\newlabel{fig:detection}{{2}{6}{}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {V-C}3}Stability Margins Discussion}{6}{}\protected@file@percent }
+\newlabel{eq:margin_z}{{55}{6}{}{equation.55}{}}
+\newlabel{eq:margin_phi}{{56}{6}{}{equation.56}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Simulation Results}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Simulation Setup}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Fault Detection Performance}{6}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces SMC trajectory showing successful altitude/attitude regulation but 2--4~m horizontal drift.}}{6}{}\protected@file@percent }
+\newlabel{fig:smc_traj}{{3}{6}{}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces 3D trajectory under $\mathcal  {L}_1$ controller (Motor 2, $\alpha =10^\circ $, $\gamma =15^\circ $).}}{6}{}\protected@file@percent }
+\newlabel{fig:l1_traj}{{4}{6}{}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Baseline SMC Performance}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}$\mathcal  {L}_1$ Adaptive Controller Performance}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VI-D}1}Fault-Magnitude Independence}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-E}}Enhanced Position Control}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VI-E}1}Lyapunov-Based Approach}{6}{}\protected@file@percent }
+\citation{kim2023nftsm}
+\citation{shen2024vgeso}
+\citation{johnson2023multiple}
+\citation{liu2022composite}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Aerial Vehicle System Parameters and Control Algorithm Configuration}}{7}{}\protected@file@percent }
+\newlabel{tab:sim_params}{{I}{7}{}{table.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Fault Detection Test Scenarios}}{7}{}\protected@file@percent }
+\newlabel{tab:scenarios}{{II}{7}{}{table.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces SMC Performance Under Detection Delays}}{7}{}\protected@file@percent }
+\newlabel{tab:smc_perf}{{III}{7}{}{table.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Altitude and Euler angle responses showing fast convergence.}}{7}{}\protected@file@percent }
+\newlabel{fig:angles}{{5}{7}{}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VI-E}2}Hybrid $\mathcal  {L}_1$-SMC Approach}{7}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces L$_1$ Adaptive Control Performance}}{7}{}\protected@file@percent }
+\newlabel{tab:l1_performance}{{IV}{7}{}{table.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Motor angular velocities showing adaptive redistribution.}}{7}{}\protected@file@percent }
+\newlabel{fig:motors}{{6}{7}{}{figure.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-F}}State-of-the-Art Comparison}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{7}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces $\mathcal  {L}_1$ Performance Under Thrust-Misalignment Scenarios}}{8}{}\protected@file@percent }
+\newlabel{tab:l1_perf}{{V}{8}{}{table.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Tracking of non-zero references under Motor 2 fault.}}{8}{}\protected@file@percent }
+\newlabel{fig:tracking}{{7}{8}{}{figure.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Lyapunov-based position control showing condition-dependent landing.}}{8}{}\protected@file@percent }
+\newlabel{fig:lyap}{{8}{8}{}{figure.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Hybrid $\mathcal  {L}_1$-SMC architecture block diagram.}}{8}{}\protected@file@percent }
+\newlabel{fig:hybrid_block}{{9}{8}{}{figure.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Hybrid controller 3D trajectory achieving consistent origin stabilization.}}{8}{}\protected@file@percent }
+\newlabel{fig:hybrid_traj}{{10}{8}{}{figure.10}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Comparative Performance of Control Strategies}}{8}{}\protected@file@percent }
+\newlabel{tab:comparison}{{VI}{8}{}{table.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Industrial Deployment Considerations}{8}{}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibcite{mahony2012multirotor}{1}
+\bibcite{kumar2012opportunities}{2}
+\bibcite{pounds2010modelling}{3}
+\bibcite{tofigh2017dynamic}{4}
+\bibcite{freddi2022diagnostic}{5}
+\bibcite{hovakimyan2010}{6}
+\bibcite{johnson2023multiple}{7}
+\bibcite{zhou2024l1}{8}
+\bibcite{liu2022composite}{9}
+\bibcite{li2024adaptive}{10}
+\bibcite{kim2023nftsm}{11}
+\bibcite{shen2024vgeso}{12}
+\bibcite{chen2023rbfnn}{13}
+\bibcite{utkin2009}{14}
+\bibcite{edwards1998}{15}
+\bibcite{tang2024virtual}{16}
+\bibcite{nojoumian2023stabilization}{17}
+\bibcite{sajjadi2025fault}{18}
+\bibcite{nojoumian2021asynchronous}{19}
+\bibcite{chen2023lstm}{20}
+\bibcite{xu2024robust}{21}
+\bibcite{huang2024uav}{22}
+\bibcite{zhang2024structural}{23}
+\bibcite{wang2025optimal}{24}
+\bibcite{Thau1973}{25}
+\bibcite{Welch2006}{26}
+\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Comparison with State-of-the-Art Methods}}{9}{}\protected@file@percent }
+\newlabel{tab:sota}{{VII}{9}{}{table.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}Future Work}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{9}{}\protected@file@percent }
+\gdef \@abspage@last{9}

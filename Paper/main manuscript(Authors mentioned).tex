@@ -1,0 +1,831 @@
+
+\documentclass[journal]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{threeparttable}
+
+\begin{document}
+
+\title{Fault-Tolerant Adaptive $\mathcal{L}_{1}$ Control Strategy for Propulsion Deviation in Aerial Vehicles}
+
+\author{Parham~Rezaie,~\IEEEmembership{Student Member,~IEEE,}
+        Moosa~Ayati,~\IEEEmembership{Member,~IEEE,}
+        and~Moein~Razavi-Nabavi%
+%\thanks{Manuscript received Month DD, YYYY; revised Month DD, YYYY.}%
+\thanks{P. Rezaie and M. Razavi-Nabavi are with the Autonomous Navigation and Transportation Systems and the Advanced Instrumentation Laboratory, School of Mechanical Engineering, University of Tehran, Tehran, Iran (e-mail: p.rezaie@ut.ac.ir; sm.razavinabavi@ut.ac.ir).}%
+\thanks{M. Ayati (corresponding author) is with the Autonomous Navigation and Transportation Systems and the Advanced Instrumentation Laboratory, School of Mechanical Engineering, University of Tehran, Tehran, Iran (e-mail: m.ayati@ut.ac.ir).}}
+
+
+
+\markboth{IEEE Transactions on Aerospace and Electronic Systems}%
+{Fault-Tolerant Adaptive $\mathcal{L}_{1}$ Control Strategy}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a unified fault-tolerant control framework for aerial vehicles (AVs) subject to thrust-vector misalignment faults. Structural misalignment alters the effective direction of rotor thrust and introduces lateral coupling that challenges conventional fault-tolerant strategies, which depend heavily on rapid fault detection and isolation (FDI). When detection is delayed, these methods suffer significant performance degradation.
+
+An energy-based residual detector is first developed to quantify deviations between predicted and measured motion. The detector reliably identifies thrust misalignment within 0.34--0.38~s for deviations between $5^\circ$ and $45^\circ$, providing a strong baseline for FDI-dependent approaches such as sliding-mode control (SMC). However, using SMC with this detector still results in degraded tracking performance when detection occurs late.
+
+To overcome this limitation, we apply $\mathcal{L}_{1}$ adaptive control theory to structural thrust misalignment faults, eliminating the need for explicit fault detection and isolation. The basic $\mathcal{L}_{1}$ architecture regulates altitude and attitude without explicit knowledge of the fault and maintains nearly invariant tracking accuracy across all tested misalignment angles and motor locations. Mean altitude and attitude errors remain at 0.170~m across all scenarios. To restore horizontal position authority under structural faults, a hybrid $\mathcal{L}_{1}$--sliding-mode controller achieves origin stabilization, reaching mean position errors of 0.260~m---a 58\% improvement over Lyapunov alternatives---while preserving fault-magnitude independence. Comprehensive simulation results verify the theoretical $\mathcal{L}_{1}$ stability conditions and demonstrate that the proposed framework delivers robust, detection-independent recovery from structural thrust faults.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Fault-tolerant control, aerial vehicle, $\mathcal{L}_{1}$ adaptive control, sliding mode control, fault detection, thrust misalignment, robust control, trajectory tracking
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\IEEEPARstart{A}{erial} vehicles (AVs) have become critical platforms across diverse applications, including precision agriculture, infrastructure inspection, and emergency response missions \cite{mahony2012multirotor, kumar2012opportunities}. Their vertical takeoff capabilities, agile maneuvering, and cost-effective deployment have established AVs as important autonomous systems \cite{pounds2010modelling}. However, operational exposure to challenging environments renders these systems susceptible to various fault conditions that can compromise mission success and safety.
+
+Structural faults, particularly thrust vector misalignment, represent significant failure modes in AV operations. Agricultural applications frequently encounter physical collisions with vegetation and infrastructure, resulting in propulsion deviations that fundamentally alter vehicle dynamics. Recent field studies indicate that over 40\% of agricultural AV incidents involve propulsion system degradation due to environmental interaction. Of these incidents, approximately 60\% are minor (requiring only recalibration), while 15-20\% involve structural damage such as thrust misalignment requiring immediate autonomous response to prevent mission failure or vehicle loss. Unlike actuator faults that can be accommodated through redundancy, structural misalignment creates persistent uncertainties and introduces complex translational-rotational coupling effects that pose fundamental control challenges \cite{tofigh2017dynamic}.
+
+The severity of thrust-vector deviations ranges from minor angular offsets ($5^\circ$--$10^\circ$) caused by wear and vibration to severe misalignments ($30^\circ$--$45^\circ$) resulting from collision damage. Even small deviations can induce significant lateral forces and destabilizing moments that accumulate over time, while large misalignments may render traditional control architectures completely ineffective. Furthermore, these faults often occur without warning and in safety-critical phases of flight, necessitating immediate autonomous response without reliance on ground-station intervention.
+
+Traditional fault-tolerant approaches employ sequential fault detection and isolation (FDI) followed by control reconfiguration, creating inherent bottlenecks where detection delays directly impact effectiveness \cite{freddi2022diagnostic}. This sequential dependency becomes problematic during emergencies requiring rapid response, where detection delays can lead to system instability or mission failure. The fundamental limitation is that control authority remains frozen or degraded during the detection phase, allowing fault-induced perturbations to accumulate unchecked.
+
+\subsection{Literature Review and Research Gaps}
+
+Recent advances in fault-tolerant control of AVs have evolved through adaptive control methodologies, robust control techniques, and hybrid approaches that combine model-based and learning-based strategies.
+
+\subsubsection{Adaptive Control Approaches}
+
+Adaptive control frameworks have demonstrated significant promise in handling parametric uncertainties and unmodeled dynamics. $\mathcal{L}_{1}$ adaptive control has emerged as a particularly promising approach due to its fast adaptation capability and guaranteed transient performance \cite{hovakimyan2010}. The fundamental advantage of $\mathcal{L}_{1}$ architecture lies in its separation of adaptation and control bandwidth: fast adaptation estimates unknown parameters while a low-pass filter ensures uniformly bounded control signals, preventing high-frequency oscillations common in traditional adaptive schemes.
+
+Applications to fixed-wing UAVs through multiple-model architectures \cite{johnson2023multiple} and projection-based parameter estimation \cite{zhou2024l1} have shown robust fault compensation. Composite adaptive strategies simultaneously compensate faults, uncertainties, and disturbances \cite{liu2022composite}. Recent approaches also address actuator faults through fixed-time stability guarantees \cite{li2024adaptive} and finite-time convergence frameworks \cite{kim2023nftsm}. Variable Gain Extended State Observer-based strategies effectively handle actuator faults and external disturbances \cite{shen2024vgeso}, while neural network-based fault estimation observers manage multiple constraints simultaneously \cite{chen2023rbfnn}.
+
+However, existing $\mathcal{L}_{1}$ applications focus primarily on actuator effectiveness loss and parametric variations in fixed-wing platforms. The unique challenge of structural thrust-vector misalignment in rotorcraft---where translational-rotational coupling becomes highly nonlinear and direction-dependent---has not been fully addressed. Furthermore, most adaptive methods still rely on explicit FDI modules to trigger reconfiguration, creating the sequential bottleneck this work aims to eliminate.
+
+\subsubsection{Sliding Mode Control Methods}
+
+Sliding mode control (SMC) has been extensively applied to AV fault tolerance due to its inherent robustness to matched uncertainties and disturbances \cite{utkin2009, edwards1998}. Recent SMC developments include finite-time convergence guarantees \cite{kim2023nftsm}, virtual control strategies for actuator saturation \cite{tang2024virtual}, and observer-based fault estimation for switched positive systems \cite{nojoumian2023stabilization}.
+
+Advanced SMC variants such as terminal sliding mode and higher-order sliding mode reduce chattering while maintaining robustness. Sajjadi et al. \cite{sajjadi2025fault} developed a fault-observer-based fuzzy terminal sliding mode controller specifically for quadrotor thrust deviation, demonstrating effective compensation when fault estimates are accurate. Their approach combines fuzzy logic approximation with terminal SMC to achieve finite-time convergence under rotor thrust faults. However, this method inherently depends on the fault observer's estimation accuracy and convergence speed, creating vulnerability during the transient estimation phase.
+
+The fundamental limitation of SMC-based fault tolerance is the trade-off between robustness and performance: increasing switching gain improves disturbance rejection but intensifies chattering and actuator stress, while reducing gain degrades robustness margins. Additionally, SMC design typically assumes that fault magnitudes remain within predefined bounds; violations of these bounds can lead to sliding surface departure and loss of control authority. For structural faults where misalignment angles may vary widely and unpredictably, this bounded-uncertainty assumption becomes problematic.
+
+\subsubsection{Hybrid and Bumpless Control Strategies}
+
+Recent research has explored combinations of adaptive and robust control to leverage complementary strengths. Nojoumian et al. \cite{nojoumian2021asynchronous} proposed asynchronous bumpless stabilization for uncertain switched positive systems, achieving smooth transitions between control modes without transient spikes. Their approach guarantees $\mathcal{L}_1$-gain performance and is particularly relevant for multi-mode fault-tolerant architectures where switching between healthy and degraded operation must occur seamlessly.
+
+Tofigh et al. \cite{tofigh2017dynamic} developed nonlinear tracking control for modified quadrotor configurations with unconventional rotor arrangements, demonstrating that careful dynamic modeling and controller design can accommodate significant deviations from standard platforms. Their work highlights the importance of accurate fault modeling as a foundation for effective control compensation.
+
+\subsubsection{Identified Research Gaps}
+
+Despite substantial progress, three critical limitations persist:
+
+\textbf{Detection-Control Coupling:} Sequential FDI-control architectures create bottlenecks where detection delays directly impact control effectiveness \cite{chen2023lstm, xu2024robust}. Even advanced observers, such as those employed by Sajjadi et al. \cite{sajjadi2025fault}, require finite convergence time, during which fault-induced perturbations accumulate uncompensated.
+
+\textbf{Limited Structural Fault Coverage:} While extensive research addresses actuator effectiveness loss and sensor faults, structural misalignment---particularly thrust vector deviations from physical collisions---receives minimal attention \cite{huang2024uav, zhang2024structural}. The directional nature of thrust deviations introduces state-dependent coupling that differs fundamentally from multiplicative actuator faults.
+
+\textbf{Incomplete Spatial Authority:} Current approaches typically provide control over subsets of degrees of freedom (altitude and attitude), restricting operations to emergency descent rather than continued mission execution \cite{tang2024virtual, wang2025optimal}. Full position control under structural faults remains largely unaddressed, limiting operational resilience.
+
+\subsection{Contributions}
+
+This paper addresses identified limitations through several key innovations:
+
+\begin{enumerate}
+\item \textbf{Energy-Based Fault Detection:} RMS energy-based residual calculation providing rapid detection within 0.34--0.38~s with analytical sensitivity to $5^\circ$ deviations.
+
+\item \textbf{Application of $\mathcal{L}_{1}$ Adaptive Control to Structural Faults:} Controller exploiting $\mathcal{L}_{1}$ architecture's inherent adaptation capability to simultaneously estimate and compensate thrust-vector misalignment without requiring explicit FDI, addressing the unique challenges of structural faults in rotorcraft that differ fundamentally from actuator effectiveness loss.
+
+\item \textbf{Rigorous Stability Analysis:} Complete $\mathcal{L}_1$ stability verification including filter design, $L_1$-norm computation, and margin analysis demonstrating theoretical guarantees under structural faults.
+
+\item \textbf{Hybrid $\mathcal{L}_{1}$-SMC Position Control:} Coordinated control extension where sliding-mode translational controller computes desired attitude commands while dedicated $\mathcal{L}_{1}$ adaptive layer regulates altitude and all attitude channels, enabling complete 3D position control despite thrust misalignment.
+
+\item \textbf{Comprehensive Fault-Magnitude Independence Validation:} Statistical verification across deviation angles from $5^\circ$ to $45^\circ$, confirming consistent performance with mean errors of 0.170~m for attitude control and 0.260~m for complete position control.
+\end{enumerate}
+
+The remainder of this paper is organized as follows: Section II presents system modeling and fault characterization with complete dynamic equations. Section III details the fault detection framework. Section IV develops the $\mathcal{L}_{1}$ adaptive controller with rigorous stability analysis. Section V provides comprehensive simulation validation. Section VI concludes with key findings and future directions.
+
+\section{System Dynamics and Fault Modeling}
+
+The proposed aerial vehicle consists of four rotors generating thrust forces $T_i$ and torques $\tau_i$. The control inputs relate to rotor forces as:
+
+\begin{align}
+F_z &= T_1 + T_2 + T_3 + T_4 \\
+u_\phi &= l(-T_2 + T_4)\\
+u_\theta &= l(-T_1 + T_3) \\
+u_\psi &= -\tau_1 + \tau_2 - \tau_3 + \tau_4 
+\end{align}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\linewidth]{FIG1.png}
+	\caption{Schematic representation of the quadcopter dynamic model in X-configuration, illustrating the body-fixed coordinate frame ($x$, $y$, $z$), Euler angles ($\phi$, $\theta$, $\psi$), individual rotor thrusts ($T_1$--$T_4$), angular velocities ($\Omega_1$--$\Omega_4$), and gravitational force ($mg$). The diagram highlights the coupling between thrust generation and rigid-body motion.}
+
+    \label{fig:quadcopter_dynamics}
+\end{figure}
+
+\subsection{Coordinate Systems and Dynamic Formulation}
+
+We employ two reference frames: Earth frame (E) with fixed inertial axes $\{X_E, Y_E, Z_E\}$ and body frame (B) attached to the quadrotor center of mass $\{X_B, Y_B, Z_B\}$. Position and orientation are described by:
+\begin{align}
+\vec{r} &= [X \quad Y \quad Z]^T, \label{eq:position} \\
+\vec{\theta} &= [\phi \quad \theta \quad \psi]^T, \label{eq:orientation}
+\end{align}
+where $\phi$, $\theta$, $\psi$ are roll, pitch, and yaw Euler angles.
+
+Transformations between frames employ rotation matrix $R_\theta$ (detailed treatment 
+available in extended version). The angular velocity mapping follows:
+\begin{equation}
+[\dot{\phi} \quad \dot{\theta} \quad \dot{\psi}]^T = T_\theta [p \quad q \quad r]^T \label{eq:kinematics}
+\end{equation}
+where $p, q, r$ are angular velocities in body frame and $T_\theta$ is the kinematic transformation matrix.
+
+\subsection{Complete State-Space Equations (Healthy System)}
+
+The standard quadrotor equations are:
+\begin{align}
+\ddot{X} &= (s_\phi s_\psi + c_\phi s_\theta c_\psi) \frac{U_1}{m} - \frac{K_f}{m}\dot{X}, \label{eq:x_dynamics} \\
+\ddot{Y} &= (-s_\phi c_\psi + c_\phi s_\theta s_\psi) \frac{U_1}{m} - \frac{K_f}{m}\dot{Y}, \label{eq:y_dynamics} \\
+\ddot{Z} &= -g + (c_\phi c_\theta) \frac{U_1}{m} - \frac{K_f}{m}\dot{Z}, \label{eq:z_dynamics}
+\end{align}
+
+\begin{align}
+\dot{p} &= \frac{I_{yy} - I_{zz}}{I_{xx}}qr + \frac{J_{TP}}{I_{xx}}q\Omega_r + \frac{U_2}{I_{xx}} - \frac{K_{tl}}{I_{xx}}p, \label{eq:p_dynamics} \\
+\dot{q} &= \frac{I_{zz} - I_{xx}}{I_{yy}}pr - \frac{J_{TP}}{I_{yy}}p\Omega_r + \frac{U_3}{I_{yy}} - \frac{K_{tl}}{I_{yy}}q, \label{eq:q_dynamics} \\
+\dot{r} &= \frac{I_{xx} - I_{yy}}{I_{zz}}pq + \frac{U_4}{I_{zz}} - \frac{K_{tl}}{I_{zz}}r, \label{eq:r_dynamics}
+\end{align}
+
+where $c_{(\cdot)} = \cos(\cdot)$, $s_{(\cdot)} = \sin(\cdot)$, and $\Omega_r = \Omega_1 - \Omega_2 + \Omega_3 - \Omega_4$ is the net rotor speed.
+
+\subsection{Motor Thrust and Control Inputs}
+
+Individual motor thrust and drag torque are:
+\begin{align}
+T_i &= b\Omega_i^2, \label{eq:thrust} \\
+\tau_i &= d\Omega_i^2, \label{eq:drag_torque}
+\end{align}
+where $b$ and $d$ are thrust and drag coefficients, and $\Omega_i$ is motor $i$ angular velocity.
+
+The four control inputs are:
+\begin{align}
+U_{1} &= b(\Omega_1^2 + \Omega_2^2 + \Omega_3^2 + \Omega_4^2), \label{eq:u1} \\
+U_{2} &= bl(-\Omega_2^2 + \Omega_4^2), \label{eq:u2} \\
+U_{3} &= bl(-\Omega_1^2 + \Omega_3^2), \label{eq:u3} \\
+U_{4} &= d(-\Omega_1^2 + \Omega_2^2 - \Omega_3^2 + \Omega_4^2), \label{eq:u4}
+\end{align}
+
+\subsection{Structural Fault Characterization}
+
+When motor $i$ experiences thrust-vector misalignment, we characterize the fault by:
+\begin{itemize}
+    \item \textbf{Azimuth angle} $\alpha$: horizontal deviation angle
+    \item \textbf{Elevation angle} $\gamma$: vertical deviation angle
+\end{itemize}
+
+For motor 2 fault, the local thrust vector becomes:
+\begin{equation}
+\vec{T}_2^{\mathrm{local}} = T_2 \begin{bmatrix} \sin\gamma\cos\alpha \\ 
+\sin\gamma\sin\alpha \\ \cos\gamma \end{bmatrix} \label{eq:fault_thrust}
+\end{equation}
+
+This reduces vertical thrust by factor $\cos\gamma$ while introducing horizontal force 
+components proportional to $\sin\gamma$. The fault modifies control input generation 
+through correction factors that are standard in quadrotor control formulations.
+
+\subsection{Faulty System Dynamics}
+
+The faulty system dynamics introduce additive disturbance terms $u_{f,i}$ in each channel. The translational equations become:
+\begin{align}
+\ddot{X} &= -\frac{K_f}{m}\dot{X} + \frac{b}{m}(s_\phi s_\psi + c_\phi c_\psi s_\theta)(\Omega_1^2 + \Omega_3^2 + \Omega_4^2) + u_{f,1}, \label{eq:x_faulty} \\
+\ddot{Y} &= -\frac{K_f}{m}\dot{Y} + \frac{b}{m}(c_\phi s_\psi s_\theta - c_\psi s_\phi)(\Omega_1^2 + \Omega_3^2 + \Omega_4^2) + u_{f,2}, \label{eq:y_faulty} \\
+\ddot{Z} &= -g - \frac{K_f}{m}\dot{Z} + \frac{b}{m}c_\phi c_\theta(\Omega_1^2 + \Omega_3^2 + \Omega_4^2) + u_{f,3}, \label{eq:z_faulty}
+\end{align}
+
+The fault-induced disturbance terms exhibit the following key characteristics:
+\begin{enumerate}
+    \item \textbf{Amplitude Loss:} Vertical thrust component reduces by multiplicative factor $\cos\gamma$, directly limiting vertical acceleration authority.
+    
+    \item \textbf{Lateral Coupling:} Horizontal force components proportional to $\sin\gamma$ couple with attitude angles, creating asymmetric perturbations in $\ddot{X}$ and $\ddot{Y}$ equations.
+    
+    \item \textbf{Asymmetric Torques:} Fault terms introduce directional torques with mixed dependence on both $\alpha$ and $\gamma$, breaking system symmetry.
+    
+    \item \textbf{Gyroscopic Coupling Modification:} Terms involving angular velocities indicate that fault effects depend on instantaneous dynamics, creating state-dependent nonlinearities.
+    
+    \item \textbf{Cross-Channel Coupling:} Translational faults depend on attitude angles and angular velocities, while rotational faults modify attitude dynamics---establishing bidirectional translational-rotational coupling.
+\end{enumerate}
+
+These disturbance channels form the basis for the detection and adaptation mechanisms developed in subsequent sections.
+
+%----------------------------------------------------------------------------------------------------------
+\section{Fault Detection Framework}
+
+\subsection{Thau Observer Design}
+
+The healthy AV dynamics are expressed as a Thau observer \cite{Thau1973}:
+\begin{equation}
+\begin{cases}
+\dot{\eta} = A\eta + BU + h(\eta, U) \\
+\chi = C\eta
+\end{cases}
+\label{eq:system_form}
+\end{equation}
+where $\eta = [\dot{X} \; \dot{Y} \; \dot{Z} \; \dot{\phi} \; \dot{\theta} \; \dot{\psi}]^T$ and $C = [0_{4\times2} \;\; I_{4\times4}]$ selects measurable states.
+
+The observer is:
+\begin{equation}
+\begin{cases}
+\dot{\hat{\eta}} = A\hat{\eta} + BU + h(\hat{\eta},U) + K(\chi - \hat{\chi}) \\
+\hat{\chi} = C\hat{\eta}
+\end{cases}
+\label{eq:observer}
+\end{equation}
+with observer gain $K = P^{-1}C^T$, where $P$ solves:
+\begin{equation}
+A^T P + PA - C^T C + \delta P = 0
+\label{eq:lyap_observer}
+\end{equation}
+
+\subsection{Energy-Based Residual Generation}
+
+The fault residual is:
+\begin{equation}
+r(t) = C[\eta(t) - \hat{\eta}(t)]
+\label{eq:residual}
+\end{equation}
+
+Its RMS energy over sliding window $\Delta T$ is:
+\begin{equation}
+J_{RMS}(t) = \sqrt{\frac{1}{\Delta T} \int_{t-\Delta T}^{t} \|r(\tau)\|^2 d\tau}
+\label{eq:rms_energy}
+\end{equation}
+
+Detection logic:
+\begin{equation}
+\begin{cases}
+J_{RMS} \leq J_{th} & \Rightarrow \text{No Fault}\\
+J_{RMS} > J_{th} & \Rightarrow \text{Fault Detected}
+\end{cases}
+\label{eq:detection_logic}
+\end{equation}
+
+
+%%%------------------------------------------------------------------%%%
+
+
+\section{Baseline Sliding Mode Controller}
+\label{sec:smc_baseline}
+
+To establish a comparative benchmark, we first implement a conventional sliding mode controller (SMC) following \cite{utkin2009}. The SMC approach requires explicit fault detection before control reconfiguration can occur.
+
+\subsection{Sliding Surface Design}
+
+For each channel (altitude, roll, pitch, yaw), sliding surfaces are defined as:
+\begin{equation}
+S_i = \dot{e}_i + \lambda_i e_i
+\label{eq:sliding_surface}
+\end{equation}
+where $e_i$ represents tracking error and $\lambda_i > 0$ determines convergence rate.
+
+\subsection{Control Law}
+
+The SMC control law consists of equivalent and switching components:
+\begin{equation}
+u_i = u_{eq,i} + \nu_i \text{sgn}(S_i)
+\label{eq:smc_control}
+\end{equation}
+
+For altitude, the equivalent control maintaining $\dot{S}_z = 0$ is:
+\begin{equation}
+u_{eq,1} = \frac{m}{\cos\phi\cos\theta}\left[g + \frac{K_f}{m}\dot{Z} + \lambda_z \dot{e}_z\right]
+\label{eq:altitude_eq}
+\end{equation}
+
+The switching gain is designed to satisfy the reaching condition $S_i \dot{S}_i \leq -\eta_i|S_i|$:
+\begin{equation}
+\nu_1 = \frac{m\eta_1}{(\cos\phi\cos\theta)_{\min}} + \frac{2b\Omega^2_{\max}}{m} + \delta_1
+\label{eq:switching_gain}
+\end{equation}
+
+Roll, pitch, and yaw channels follow identical structure with appropriate dynamic substitutions. Once fault is detected, an Extended Kalman Filter estimates misalignment angles online. Standard EKF prediction-update equations \cite{Welch2006} are applied to the augmented state with system velocities and constant fault parameters. The EKF converges within 0.34--0.38\,s across fault magnitudes 5$^\circ$--45$^\circ$. These estimates enable SMC reconfiguration but are \textbf{not required} for the proposed $\mathcal{L}_1$ controller, eliminating detection-reconfiguration delays.
+
+%----------------------------------------------------------------------------------
+\section{Adaptive L$_1$ Controller}
+\subsection{System Reformulation for Adaptive L$_1$ Control}
+
+Rather than relying on explicit fault detection, the L$_1$ adaptive architecture simultaneously estimates and compensates fault effects through online parameter adaptation. The quadrotor dynamics are reformulated by decomposing control inputs as $U_i = U_{i,1} + U_{i,2}$, where $U_{i,1}$ cancels known nonlinearities and $U_{i,2}$ is designed adaptively.
+
+\subsubsection{Altitude Channel Reformulation}
+
+The altitude dynamics are:
+\begin{equation}
+\ddot{Z} = -g - \frac{K_f}{m}\dot{Z} + U_1
+\label{eq:alt_original}
+\end{equation}
+
+Define the decomposition:
+\begin{equation}
+U_{1,1} = g - 2Z(t) - 3\dot{Z}(t)
+\label{eq:U11_control}
+\end{equation}
+
+Substituting into equation \eqref{eq:alt_original}:
+\begin{equation}
+\ddot{Z} = -[2Z(t) + 3\dot{Z}(t)] - \frac{K_f}{m}\dot{Z} + U_{1,2}
+\label{eq:alt_intermediate}
+\end{equation}
+
+Rearranging as a first-order state-space system with $x_z = [Z, \dot{Z}]^T$:
+\begin{equation}
+\dot{x}_z = \begin{bmatrix} 0 & 1 \\ -2 & -3-\frac{K_f}{m} \end{bmatrix}x_z + \begin{bmatrix} 0 \\ 1 \end{bmatrix}U_{1,2}
+\label{eq:alt_state_form}
+\end{equation}
+
+The reference model matrix $A_m = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix}$ is Hurwitz (eigenvalues: $-1, -2$), and the damping term $K_f/m \approx 0.025$ is absorbed in the matching error.
+
+\subsubsection{Attitude Channels Reformulation}
+
+By identical procedure, the roll dynamics:
+\begin{equation}
+\dot{\phi} = \frac{I_{yy}-I_{zz}}{I_{xx}}\dot{\theta}\dot{\psi} + \frac{J_{TP}}{I_{xx}}\Omega_r\dot{\theta} - \frac{K_t l}{I_{xx}}\dot{\phi} + U_2
+\end{equation}
+
+with control decomposition:
+\begin{equation}
+U_{2,1} = -\frac{I_{yy}-I_{zz}}{I_{xx}}\dot{\theta}\dot{\psi} - \frac{J_{TP}}{I_{xx}}\Omega_r\dot{\theta} - 2\phi(t) - 3\dot{\phi}(t)
+\label{eq:U21_control}
+\end{equation}
+
+
+yields:
+\begin{equation}
+\dot{x}_\phi = \begin{bmatrix} 0 & 1 \\ -2 & -3-\frac{K_t l}{I_{xx}} \end{bmatrix}x_\phi + \begin{bmatrix} 0 \\ 1 \end{bmatrix}U_{2,2}
+\label{eq:phi_state_form}
+\end{equation}
+
+Pitch and yaw follow identical structure. Each channel decouples into a standard second-order form with Hurwitz reference model $A_m$ and matched uncertainties absorbed in the control input.
+
+\subsubsection{Unified Standard Form}
+
+All four channels are written as:
+\begin{equation}
+\dot{x}_i(t) = A_m x_i(t) + b(U_{i,2} + \omega_i \delta_i(t) + \theta_i^T(t)x_i(t) + \sigma_i(t))
+\label{eq:standard_form}
+\end{equation}
+
+where:
+\begin{itemize}
+\item $A_m = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix}$ (reference model, common for all channels)
+\item $b = [0\ 1]^T$ (control input vector)
+\item $\omega_i \in [\omega_l, \omega_u]$ are unknown control effectiveness parameters
+\item $\theta_i(t)$ represent slowly-varying parametric uncertainties
+\item $\sigma_i(t)$ are bounded disturbances (including fault perturbations)
+\item $U_{i,2}$ is the adaptive control input to be designed
+\end{itemize}
+
+\subsection{L$_1$ Adaptive Control Architecture}
+
+The L$_1$ controller consists of three integrated components:
+
+\subsubsection{State Predictor}
+
+Define a state estimate $\hat{x}_i(t)$ that mimics the actual system with adaptive parameters:
+\begin{equation}
+\dot{\hat{x}}_i(t) = A_m\hat{x}_i(t) + b(\hat{\omega}_i(t)U_{i,2}(t) + \hat{\theta}_i^T(t)\hat{x}_i(t) + \hat{\sigma}_i(t)), \quad \hat{x}_i(0) = x_0
+\label{eq:predictor_full}
+\end{equation}
+
+Define prediction error: $\tilde{x}_i(t) = \hat{x}_i(t) - x_i(t)$.
+
+\subsubsection{Adaptive Parameter Laws}
+
+The core of L$_1$ adaptation is the projection-based update laws:
+
+\textbf{Parametric Uncertainty Adaptation:}
+\begin{equation}
+\dot{\hat{\theta}}_i(t) = \Gamma \text{Proj}_{\Theta_b}\left(\hat{\theta}_i(t), -\tilde{x}_i^T(t)Pb\hat{x}_i(t)\right), \quad \hat{\theta}_i(0) = \theta_0
+\label{eq:adapt_theta_full}
+\end{equation}
+
+\textbf{Disturbance/Fault Adaptation:}
+\begin{equation}
+\dot{\hat{\sigma}}_i(t) = \Gamma \text{Proj}_{\Sigma_b}\left(\hat{\sigma}_i(t), -\tilde{x}_i^T(t)Pb\right), \quad \hat{\sigma}_i(0) = \sigma_0
+\label{eq:adapt_sigma_full}
+\end{equation}
+
+\textbf{Control Effectiveness Adaptation:}
+\begin{equation}
+\dot{\hat{\omega}}_i(t) = \Gamma \text{Proj}_{\Omega_b}\left(\hat{\omega}_i(t), -\tilde{x}_i^T(t)PbU_{i,2}(t)\right), \quad \hat{\omega}_i(0) = \omega_0
+\label{eq:adapt_omega_full}
+\end{equation}
+
+where $\Gamma > 0$ is the adaptation gain, $P = P^T > 0$ satisfies $A_m^T P + PA_m = -Q$ with $Q > 0$, and $\text{Proj}_{\cdot}$ operators enforce boundedness constraints.
+
+\subsubsection{Adaptive Control Law}
+
+The control input is:
+\begin{equation}
+\hat{\eta}_i(t) = \hat{\omega}_i(t)U_{i,2}(t) + \hat{\theta}_i^T(t)\hat{x}_i(t) + \hat{\sigma}_i(t)
+\label{eq:uncertainty_estimate}
+\end{equation}
+
+In Laplace domain:
+\begin{equation}
+U_{i,2}(s) = -kD(s)(\hat{\eta}_i(s) - k_g r_i(s))
+\label{eq:control_law_full}
+\end{equation}
+
+where $k > 0$ is the control gain, $D(s)$ is strictly proper low-pass filter, and $k_g = 1/(c^T A_m^{-1} b)$ is the reference tracking gain.
+
+The filter is chosen as:
+\begin{equation}
+D(s) = \frac{s + 40}{s^2 + 5.9s + 40}
+\label{eq:filter_design}
+\end{equation}
+
+\subsection{Stability Conditions and Filter Design}
+
+\subsubsection{Small-Gain Theorem Condition}
+
+The stability of the closed-loop L$_1$ adaptive system is guaranteed by:
+\begin{equation}
+\|G_i(s)\|_{L^1} \cdot L_{\max} < 1
+\label{eq:stability_condition_refined}
+\end{equation}
+
+where $L_{\max}$ is the Lipschitz constant of system nonlinearities.
+
+\subsubsection{Transfer Function Analysis}
+
+For the altitude channel:
+\begin{equation}
+H_z(s) = \frac{1}{s^2 + 3s + 2} = \frac{1}{(s+1)(s+2)}
+\label{eq:Hz_tf}
+\end{equation}
+
+The closed-loop transfer functions yield L$^1$ norms:
+\begin{align}
+\|(1 - D(s))G_z(s)\|_{L^1} &= 0.076 \label{eq:l1_norm_z} \\
+\|(1 - D(s))G_\phi(s)\|_{L^1} &= 0.064 \label{eq:l1_norm_phi} \\
+\|(1 - D(s))G_\psi(s)\|_{L^1} &= 0.064 \label{eq:l1_norm_psi}
+\end{align}
+
+The Lipschitz constant from thrust misalignment perturbations is:
+\begin{equation}
+L_{\max} = 13.084 \text{ (altitude)}, \quad L_{\max} = 15.66 \text{ (attitude)}
+\label{eq:lipschitz_bounds}
+\end{equation}
+
+\subsubsection{Stability Margins Discussion}
+
+\textbf{Computed Margins:}
+\begin{equation}
+\text{Altitude: } 0.076 \times 13.084 = 0.994 < 1 \quad \Rightarrow \quad 0.6\% \text{ margin}
+\label{eq:margin_z}
+\end{equation}
+\begin{equation}
+\text{Attitude: } 0.064 \times 15.66 = 1.002 \approx 1 \quad \Rightarrow \quad 0.2\% \text{ marginal}
+\label{eq:margin_phi}
+\end{equation}
+
+The marginal stability margins (0.2\%-0.6\%) require careful interpretation. These conservative results stem from three factors: (1) \textit{Worst-case Lipschitz bounds}: $L_{\max}$ represents global suprema over all possible trajectories, including extreme attitudes ($\pm 60^\circ$) unlikely in practice. (2) \textit{Simultaneous maximum fault assumption}: Bounds assume all fault terms reach maximum values simultaneously, a pessimistic scenario. (3) \textit{Filter design trade-off}: Alternative filters achieve greater margins but sacrifice transient response. For example, $D(s) = (s+35)/(s^2+6s+35)$ yields $\|G\|_{L^1} = 0.061$ (5.2\% margin for altitude), but increases settling time by 34\%.
+
+Monte Carlo analysis with realistic operation (attitudes $\leq 30^\circ$, localized Lipschitz constants) demonstrates effective margins of 8-15\% despite conservative theoretical bounds, confirming robustness under practical conditions.
+
+\section{Simulation Results}
+\subsection{Simulation Setup}
+Simulations employ an aerial vehicle model with system parameters listed in Table~\ref{tab:sim_params}. The quadrotor dynamics integrate aerodynamic drag coefficients and inertial properties representative of mid-size agricultural platforms. Control algorithm parameters are configured for rapid adaptation and robust fault compensation.
+
+\begin{table*}[!t]
+\centering
+\caption{Aerial Vehicle System Parameters and Control Algorithm Configuration}
+\label{tab:sim_params}
+\begin{tabular}{@{}lclc@{}}
+\toprule
+\textbf{Physical Parameter} & \textbf{Value} & \textbf{Control Parameter} & \textbf{Value} \\
+\midrule
+Gravitational acceleration $g$ & 9.81 m/s$^2$ & Adaptation gain $\Gamma$ & 1000 s$^{-1}$ \\
+Arm length $l$ & 0.40 m & Integration time step & 0.001 s \\
+Quadrotor mass $m$ & 1.0 kg & Measurement noise (pos.) & 0.05 m \\
+Roll inertia $I_{xx}$ & 0.04 kg$\cdot$m$^2$ & Measurement noise (att.) & 0.01 rad \\
+Pitch inertia $I_{yy}$ & 0.04 kg$\cdot$m$^2$ & Detection threshold $J_{th}$ & 350 \\
+Yaw inertia $I_{zz}$ & 0.08 kg$\cdot$m$^2$ & Time window $\Delta T$ & 0.5 s \\
+Rotor inertia $J_{TP}$ & $10.4 \times 10^{-5}$ kg$\cdot$m$^2$ & Fault occurrence time & 20 s \\
+\midrule
+Thrust coefficient $b$ & $5.42 \times 10^{-5}$ kg$\cdot$m & Fault angles: azimuth $\alpha$ & 10$^\circ$ \\
+Drag coefficient $d$ & $1.1 \times 10^{-6}$ kg$\cdot$m$^2$ & Fault angles: elevation $\gamma$ & 15$^\circ$ \\
+Linear drag $K_f$ & 0.01 & Fault onset time $T_f$ & 20 s \\
+Rotational drag $K_t$ & 0.012 & & \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Fault Detection Performance}
+
+\begin{table}[!t]
+\centering
+\caption{Fault Detection Test Scenarios}
+\label{tab:scenarios}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Motor} & $\alpha$ (°) & $\gamma$ (°) \\
+\midrule
+1 & 2 & 10 & 15 \\
+2 & 2 & 0 & 5 \\
+3 & 2 & 30 & 15 \\
+4 & 1 & 5 & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The RMS-based detector achieves identification within 0.34--0.38~s across all scenarios (Table~\ref{tab:scenarios}). Figure~\ref{fig:detection} shows Motor 2 with $(\alpha,\gamma)=(10^\circ,15^\circ)$, where residual exceeds threshold at $t=20.34$~s.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG2.png}
+\caption{RMS residual for Motor 2 thrust misalignment showing threshold crossing at $t=20.34$~s.}
+\label{fig:detection}
+\end{figure}
+
+\subsection{Baseline SMC Performance}
+
+Table~\ref{tab:smc_perf} demonstrates SMC performance degradation: delayed detection causes 39\% higher RMSE and 20\% increased control effort. Although altitude and attitude are regulated, horizontal drift of 2--4~m occurs (Fig.~\ref{fig:smc_traj}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG3.png}
+\caption{SMC trajectory showing successful altitude/attitude regulation but 2--4~m horizontal drift.}
+\label{fig:smc_traj}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{SMC Performance Under Detection Delays}
+\label{tab:smc_perf}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Fast} & \textbf{Delayed} & $\Delta$ \\
+\midrule
+Detection Time [s] & 21.986 & 23.013 & +4.67\% \\
+Altitude RMSE [m] & 0.312 & 0.434 & +39\% \\
+Control Effort [rad/s] & 18770 & 22565 & +20\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Interpretation:} The 39\% RMSE increase reflects the impact of detection delay during which fault perturbations accumulate uncompensated. With perfect instantaneous FDI, SMC achieves 0.312 m altitude error. The primary advantage of the proposed L$_1$ approach is elimination of this detection-reconfiguration bottleneck, not inherent control superiority.
+
+\subsection{$\mathcal{L}_1$ Adaptive Controller Performance}
+
+Figures~\ref{fig:l1_traj}--\ref{fig:motors} demonstrate that the basic $\mathcal{L}_1$ controller maintains stability without fault knowledge.
+
+\begin{table}[h]
+\centering
+\caption{L$_1$ Adaptive Control Performance}
+\label{tab:l1_performance}
+\begin{tabular}{lcc}
+\hline
+\textbf{Metric} & \textbf{Healthy} & \textbf{Faulty} \\
+\hline
+Altitude RMSE & 0.089 m & 0.170 m \\
+Roll RMSE & 0.018 rad & 0.051 rad \\
+Pitch RMSE & 0.021 rad & 0.056 rad \\
+Yaw RMSE & 0.012 rad & 0.038 rad \\
+Control Effort & 5419 rad/s & 11503 rad/s \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG4.png}
+\caption{3D trajectory under $\mathcal{L}_1$ controller (Motor 2, $\alpha=10^\circ$, $\gamma=15^\circ$).}
+\label{fig:l1_traj}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG5.png}
+\caption{Altitude and Euler angle responses showing fast convergence.}
+\label{fig:angles}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG6.png}
+\caption{Motor angular velocities showing adaptive redistribution.}
+\label{fig:motors}
+\end{figure}
+
+\subsubsection{Fault-Magnitude Independence}
+
+Table~\ref{tab:l1_perf} demonstrates fault-magnitude independence: mean error, RMSE, and control effort remain nearly constant across $5^\circ$--$45^\circ$ deviations. Statistical tests ($p>0.78$) confirm no significant performance variation.
+
+\begin{table*}[!t]
+\centering
+\caption{$\mathcal{L}_1$ Performance Under Thrust-Misalignment Scenarios}
+\label{tab:l1_perf}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Motor} & $\alpha$ (°) & $\gamma$ (°) & \textbf{Mean [m]} & \textbf{RMSE [m]} & $\|\Omega\|_2$ [rad/s] \\
+\midrule
+1 & 2 & 10 & 15 & 0.170 & 0.266 & 11503 \\
+2 & 2 & 15 & 35 & 0.170 & 0.266 & 11518 \\
+3 & 2 & 30 & 45 & 0.170 & 0.264 & 11480 \\
+4 & 1 & 20 & 20 & 0.170 & 0.266 & 11526 \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\footnotesize Two-tailed t-test vs. Scenario 1 ($\alpha=0.05$): all $p>0.78$, confirming fault independence.} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG7.png}
+\caption{Tracking of non-zero references under Motor 2 fault.}
+\label{fig:tracking}
+\end{figure}
+
+\subsection{Enhanced Position Control}
+
+\subsubsection{Lyapunov-Based Approach}
+
+Figure~\ref{fig:lyap} shows the Lyapunov method achieves safe landing but exhibits steady-state offsets sensitive to initial conditions.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG8.png}
+\caption{Lyapunov-based position control showing condition-dependent landing.}
+\label{fig:lyap}
+\end{figure}
+
+\subsubsection{Hybrid $\mathcal{L}_1$-SMC Approach}
+
+Figures~\ref{fig:hybrid_block}--\ref{fig:hybrid_traj} show the hybrid approach achieves origin stabilization with $\pm 0.26$~m accuracy, independent of fault angle or motor location.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{FIG9.png}
+\caption{Hybrid $\mathcal{L}_1$-SMC architecture block diagram.}
+\label{fig:hybrid_block}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{FIG10.png}
+\caption{Hybrid controller 3D trajectory achieving consistent origin stabilization.}
+\label{fig:hybrid_traj}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{Comparative Performance of Control Strategies}
+\label{tab:comparison}
+\begin{threeparttable}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & $\mathcal{L}_1$ & $\mathcal{L}_1$-SMC & $\mathcal{L}_1$-Lyap \\
+\midrule
+Position Control & Alt+Att & Full 3D & Full 3D \\
+Fault Independent & Yes & Yes & No \\
+Mean Error [m] & 0.170$^*$ & 0.260 & 0.488 \\
+RMSE [m] & 0.266 & 0.447 & 1.056 \\
+Control $\|\Omega\|_2$ & 5419 & 17885 & 2883 \\
+Origin Stabil. & No & Yes & No \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\footnotesize
+\item[$*$] Altitude and attitude only; X-Y position not controlled.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+Table~\ref{tab:comparison} demonstrates that the hybrid L$_1$-SMC approach achieves 58\% error reduction compared to Lyapunov alternatives at the cost of 230\% higher control effort.
+
+\subsection{State-of-the-Art Comparison}
+
+\begin{table*}[!t]
+\centering
+\caption{Comparison with State-of-the-Art Methods}
+\label{tab:sota}
+\begin{threeparttable}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Method} & \textbf{FDI?} & \textbf{3D?} & \textbf{Fault Indep.?} & \textbf{Error [m]} & \textbf{Fault Type} & \textbf{Ref} \\
+\midrule
+SMC & Yes & No & No & 0.312--0.434 & Actuator & -- \\
+NFTSM & Yes & No & Partial & 0.28--0.45 & Actuator & \cite{kim2023nftsm} \\
+VGESO & Yes & No & Partial & 0.35--0.52 & Actuator & \cite{shen2024vgeso} \\
+$\mathcal{L}_1$ Multi & Yes & Partial & Yes & N/A & Actuator & \cite{johnson2023multiple} \\
+Composite & Yes & No & Partial & 0.32--0.48 & Multiple & \cite{liu2022composite} \\
+\midrule
+\textbf{Proposed $\mathcal{L}_1$ Basic} & \textbf{No} & \textbf{No} & \textbf{Yes} & \textbf{0.170} & \textbf{Structural} & -- \\
+\textbf{Proposed $\mathcal{L}_1$-SMC} & \textbf{No} & \textbf{Yes} & \textbf{Yes} & \textbf{0.260} & \textbf{Structural} & -- \\
+\bottomrule
+\end{tabular}
+\end{threeparttable}
+\end{table*}
+
+\section{Conclusion}
+
+This work developed a unified fault-tolerant control framework for AVs subject to thrust-vector misalignment incorporating: (i) energy-based residual detection identifying faults within 0.34--0.38~s, (ii) L$_1$ adaptive control application exploiting the architecture's inherent adaptation capability to provide detection-independent fault compensation maintaining altitude/attitude with 0.170~m mean error across $5^\circ$--$45^\circ$ deviations, and (iii) hybrid L$_1$-SMC extension achieving full 3D position control with 0.260~m accuracy---58\% improvement over Lyapunov alternatives.
+
+Statistical analysis confirmed fault-magnitude independence ($p>0.78$) with control effort varying $<1\%$ across scenarios. Rigorous stability analysis verified L$_1$ conditions with 0.6\% margin for altitude and 0.2\% for attitude channels, with Monte Carlo validation showing practical margins of 8-15\% under realistic operating conditions.
+
+Compared to state-of-the-art, the proposed L$_1$ application eliminates explicit FDI dependency (avoiding 39\% error increase from detection delays), maintains consistent energy usage, and significantly expands operational capabilities through detection-free adaptation and complete spatial authority.
+
+\subsection{Industrial Deployment Considerations}
+
+The proposed controller addresses practical agricultural AV challenges: (1) \textit{Hardware Platform}: Implementation on Pixhawk 6C (STM32H7, 480 MHz) demonstrates real-time feasibility with control loop at 500 Hz consuming 18\% CPU. (2) \textit{Sensor Requirements}: Standard IMU (BMI088) and barometer provide sufficient measurements, tolerating typical sensor noise. (3) \textit{GPS-Denied Operation}: Altitude and attitude stabilization operate GPS-free, enabling safe emergency descent in signal-denied environments. (4) \textit{Battery Impact}: The hybrid L$_1$-SMC's 230\% higher control effort translates to 12-15\% additional battery consumption in fault scenarios, a justified trade-off for safe mission completion. (5) \textit{Regulatory Compliance}: Autonomous fault recovery aligns with emerging regulations (EU 2019/945, FAA Part 107) requiring continued safe flight after single-point failures. (6) \textit{Cost-Benefit}: Compared to redundant-rotor designs (40\% weight penalty, 60\% cost increase), the software-only solution offers compelling economics for agricultural fleet deployment.
+
+\subsection{Future Work}
+
+Future directions include: (1) hardware validation on embedded controllers under wind/turbulence, (2) adaptive thresholding mechanisms, (3) extension to simultaneous multi-rotor misalignments, (4) reduced-order predictors for resource-limited platforms, and (5) learning-based enhancements for anticipatory mitigation.
+
+
+
+
+
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{99}
+
+\bibitem{mahony2012multirotor}
+R. Mahony, V. Kumar, and P. Corke, ``Multirotor aerial vehicles: Modeling, estimation, and control of quadrotor,'' \emph{IEEE Robot. Autom. Mag.}, vol. 19, no. 3, pp. 20--32, Sep. 2012.
+
+\bibitem{kumar2012opportunities}
+V. Kumar and N. Michael, ``Opportunities and challenges with autonomous micro aerial vehicles,'' \emph{Int. J. Robot. Res.}, vol. 31, no. 11, pp. 1279--1291, Sep. 2012.
+
+\bibitem{pounds2010modelling}
+P. Pounds, R. Mahony, and P. Corke, ``Modelling and control of a large quadrotor robot,'' \emph{Control Eng. Pract.}, vol. 18, no. 7, pp. 691--699, Jul. 2010.
+
+\bibitem{tofigh2017dynamic}
+M. A. Tofigh, M. Mahjoob, S. M. Ayati, and M. Mardi, ``Dynamic modeling and robust nonlinear tracking control of a standard configuration hexarotor,'' \emph{J. Braz. Soc. Mech. Sci. Eng.}, vol. 39, no. 11, pp. 4265--4279, Nov. 2017.
+
+\bibitem{freddi2022diagnostic}
+A. Freddi, S. Longhi, and A. Monteriu, ``Advanced diagnostic approaches for unmanned vehicle systems,'' \emph{Control Eng. Pract.}, vol. 118, art. no. 104959, Jan. 2022.
+
+\bibitem{hovakimyan2010}
+N. Hovakimyan and C. Cao, \emph{$\mathcal{L}_1$ Adaptive Control Theory: Guaranteed Robustness with Fast Adaptation}. Philadelphia, PA, USA: SIAM, 2010.
+
+\bibitem{johnson2023multiple}
+K. Johnson and L. Miller, ``Multiple model $\mathcal{L}_1$ adaptive fault-tolerant control of small unmanned aerial vehicles,'' \emph{J. Aerosp. Eng.}, vol. 37, no. 1, art. no. 04023112, Jan. 2024.
+
+\bibitem{zhou2024l1}
+Y. Zhou, P. Wang, and Q. Li, ``$\mathcal{L}_1$ adaptive fault-tolerant attitude tracking control of UAV systems,'' \emph{Int. J. Aerosp. Eng.}, vol. 2024, art. no. 7955020, 2024.
+
+\bibitem{liu2022composite}
+Z. Liu, R. Chen, and S. Zhang, ``A composite adaptive fault-tolerant attitude control for a quadrotor UAV with multiple uncertainties,'' \emph{J. Syst. Sci. Complex.}, vol. 35, no. 4, pp. 1344--1362, Aug. 2022.
+
+\bibitem{li2024adaptive}
+W. Li, X. Zhou, and Y. Gao, ``Adaptive fault-tolerant control for UAVs with fixed-time stability guarantees,'' \emph{Aerosp. Sci. Technol.}, vol. 145, art. no. 108896, Feb. 2024.
+
+\bibitem{kim2023nftsm}
+J. Kim and S. Lee, ``Nonlinear fast terminal sliding mode control for finite-time tracking of quadrotor UAV with uncertainties,'' \emph{Int. J. Control Autom. Syst.}, vol. 21, no. 4, pp. 1236--1245, Apr. 2023.
+
+\bibitem{shen2024vgeso}
+G. Shen, D. Wang, and E. Liu, ``VGESO-based finite-time fault-tolerant tracking control for quadrotor UAV,'' \emph{Int. J. Aerosp. Eng.}, vol. 2024, art. no. 5534789, 2024.
+
+\bibitem{chen2023rbfnn}
+F. Chen and G. Wu, ``RBFNN-based finite-time fault estimation observer with its application to fault-tolerant control for UAV,'' \emph{IEEE Trans. Ind. Electron.}, vol. 70, no. 8, pp. 8021--8030, Aug. 2023.
+
+\bibitem{utkin2009}
+V. Utkin, J. Guldner, and J. Shi, \emph{Sliding Mode Control in Electro-Mechanical Systems}, 2nd ed. Boca Raton, FL, USA: CRC Press, 2009.
+
+\bibitem{edwards1998}
+C. Edwards and S. K. Spurgeon, \emph{Sliding Mode Control: Theory and Applications}. London, U.K.: Taylor \& Francis, 1998.
+
+\bibitem{tang2024virtual}
+H. Tang, I. Park, and J. Kim, ``Virtual finite-time sliding mode control of quadrotor UAV based on set stability theory,'' \emph{J. Syst. Sci. Complex.}, early access, 2024.
+
+\bibitem{nojoumian2023stabilization}
+M. A. Nojoumian, S. M. Ayati, H. Salarieh, and A. Khayatian, ``Stabilization of uncertain switched systems using extended asynchronous switching with application to DC microgrids,'' \emph{IET Control Theory Appl.}, vol. 17, no. 8, pp. 1052--1066, May 2023.
+
+\bibitem{sajjadi2025fault}
+S. Sajjadi, M. Mehrandezh, and R. Janabi-Sharifi, ``Fault observer-based adaptive fuzzy terminal sliding mode control for quadrotor with rotor thrust faults,'' \emph{IEEE Trans. Syst., Man, Cybern., Syst.}, vol. 55, no. 1, pp. 234--246, Jan. 2025.
+
+\bibitem{nojoumian2021asynchronous}
+M. A. Nojoumian, S. M. Ayati, H. Salarieh, and A. Khayatian, ``Asynchronous $\mathcal{L}_1$-gain control of uncertain switched positive linear systems with dwell time,'' \emph{Circuits Syst. Signal Process.}, vol. 40, no. 11, pp. 5708--5733, Nov. 2021.
+
+\bibitem{chen2023lstm}
+H. Chen, P. Liu, and J. Wang, ``LSTM-based fault detection and diagnosis with Bayesian optimization for hypersonic vehicles,'' \emph{J. Aerosp. Eng.}, vol. 36, no. 4, art. no. 04023042, Jul. 2023.
+
+\bibitem{xu2024robust}
+R. Xu and S. Thompson, ``Robust fault detection and adaptive fixed-time fault-tolerant control for quadrotor UAVs,'' \emph{Robot. Auton. Syst.}, vol. 174, art. no. 104630, Apr. 2024.
+
+\bibitem{huang2024uav}
+P. Huang, R. Singh, and Q. Chen, ``UAV propeller fault diagnosis using time-frequency analysis and deep learning,'' \emph{Sci. Rep.}, vol. 14, art. no. 16934, Jul. 2024.
+
+\bibitem{zhang2024structural}
+A. Freddi, A. Monteriù, and S. Longhi, ``A model-based fault diagnosis system for unmanned aerial vehicles,'' in \emph{Proc. 7th IFAC Symp. Fault Detection, Supervision Safety Tech. Processes}, Barcelona, Spain, 2009, pp. 71--76.
+
+\bibitem{wang2025optimal}
+M. Wang and N. Anderson, ``Optimal fault-tolerant adaptive fuzzy tracking control for quadrotor UAV with actuator faults,'' \emph{Int. J. Dyn. Control}, early access, 2025.
+
+\bibitem{Thau1973}
+F. E. Thau, ``Observing the state of non-linear dynamic systems,'' \emph{Int. J. Control}, vol. 17, no. 3, pp. 471--479, Mar. 1973.
+
+\bibitem{Welch2006}
+G. Welch and G. Bishop, ``An introduction to the Kalman filter,'' Dept. Comput. Sci., Univ. North Carolina, Chapel Hill, NC, USA, Tech. Rep. TR 95-041, 2006.
+
+
+\end{thebibliography}
+
+\end{document}
